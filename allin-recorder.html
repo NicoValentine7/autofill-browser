@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>【正式・チェック版】声優オーディション課題台詞 録音ツール（1行ずつ録音・自動合体）</title>
+<style>
+  :root {
+    --bg: #0d0f14; --surface: #161a23; --surface-2: #1e2432; --border: #2a3142;
+    --text: #eef1f7; --text-muted: #9aa4b8; --text-dim: #6f7a90;
+    --accent: #5b8cff; --accent-hover: #739dff;
+    --danger: #ff4d5e; --danger-hover: #ff6675;
+    --success: #2dd487; --success-bg: rgba(45, 212, 135, 0.12);
+    --warn: #f5b942; --warn-bg: rgba(245, 185, 66, 0.12);
+    --radius: 14px; --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif; line-height: 1.7; min-height: 100vh; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 64px; }
+  header.sticky { position: sticky; top: 0; z-index: 50; background: rgba(13,15,20,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .sticky-inner { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  .sticky h1 { font-size: 17px; margin: 0 0 8px; line-height: 1.4; }
+  .sticky h1 .sub { display: block; font-size: 12px; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+  .progress-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .progress-text { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .progress-text .done { color: var(--success); }
+  .bar { flex: 1; min-width: 120px; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--success)); border-radius: 999px; transition: width .4s ease; }
+  .deadline { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--warn); background: var(--warn-bg); border: 1px solid rgba(245,185,66,.35); border-radius: 8px; padding: 6px 10px; display: inline-block; }
+  .deadline.over { color: var(--danger); background: rgba(255,77,94,.12); border-color: rgba(255,77,94,.4); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 18px; }
+  .step-label { font-size: 13px; color: var(--text-muted); letter-spacing: .08em; font-weight: 700; }
+  .slot-id { display: inline-block; font-size: 15px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 8px; padding: 2px 12px; margin: 6px 0 4px; }
+  .slot-id.complete { background: var(--success); color: #06281a; }
+  h2.role { font-size: 24px; margin: 4px 0 2px; line-height: 1.35; }
+  .dual-tag { display: inline-block; font-size: 13px; font-weight: 700; color: var(--warn); border: 1px solid rgba(245,185,66,.5); background: var(--warn-bg); border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: middle; }
+  .note { background: var(--warn-bg); border: 1px solid rgba(245,185,66,.35); color: #ffe1a1; border-radius: var(--radius-sm); padding: 12px 14px; font-size: 15px; margin: 14px 0 0; }
+  .note strong { color: var(--warn); }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: .08em; margin: 20px 0 8px; }
+  .bg-text { font-size: 16px; color: #d6dce8; margin: 0; }
+  .lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+  .line-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+  .line-card.recorded { border-color: rgba(45,212,135,.55); }
+  .line-card .cue { display: block; font-size: 13.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .line-card .cue .who { color: var(--accent); font-weight: 700; }
+  .line-card .line { display: block; font-size: 19px; line-height: 1.85; font-weight: 600; }
+  @media (max-width: 480px) { .line-card .line { font-size: 18px; } }
+  .rec-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
+  .btn { appearance: none; border: none; cursor: pointer; font: inherit; border-radius: 999px; font-weight: 800; transition: transform .08s ease, background .15s ease, opacity .15s; min-height: 48px; padding: 10px 22px; font-size: 16px; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-record { background: var(--danger); color: #fff; }
+  .btn-record:hover { background: var(--danger-hover); }
+  .btn-stop { background: #fff; color: #111; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { background: transparent; color: var(--text); border: 1.5px solid var(--border); font-size: 15px; min-height: 44px; padding: 8px 18px; }
+  .btn-ghost:hover { border-color: var(--text-muted); }
+  .btn-success { background: var(--success); color: #06281a; }
+  .btn-danger-outline { background: transparent; color: var(--danger); border: 1.5px solid var(--danger); font-size: 15px; min-height: 44px; padding: 8px 18px; }
+  .btn-block { width: 100%; }
+  .rec-time { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  .rec-time.recording { color: var(--danger); animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .rec-state { font-size: 14px; font-weight: 700; }
+  .rec-state.ok { color: var(--success); }
+  .rec-state.err { color: var(--danger); }
+  .line-card audio { width: 100%; display: block; margin-top: 10px; }
+  .merge-box { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 18px; text-align: center; }
+  .merge-box p { font-size: 13.5px; color: var(--text-dim); margin: 10px 0 0; }
+  .nav { display: flex; gap: 10px; margin-top: 20px; }
+  .nav .btn { flex: 1; min-height: 56px; font-size: 18px; }
+  .complete-hero { text-align: center; padding: 28px 20px 8px; }
+  .complete-hero .big { font-size: 44px; line-height: 1; }
+  .complete-hero h2 { font-size: 24px; margin: 12px 0 4px; }
+  .complete-hero p { color: var(--text-muted); margin: 0; }
+  .file-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+  .file-list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+  .file-list .meta { flex: 1; min-width: 180px; }
+  .file-list .fname { font-weight: 700; font-size: 16px; word-break: break-all; }
+  .file-list .fsub { font-size: 13px; color: var(--text-muted); }
+  .badge-done { color: var(--success); font-weight: 800; white-space: nowrap; }
+  .badge-missing { color: var(--warn); font-weight: 800; white-space: nowrap; }
+  .danger-zone { border-color: rgba(255,77,94,.45); }
+  .danger-zone p { color: var(--text-muted); font-size: 14px; margin: 0 0 12px; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--text-dim); font-size: 12.5px; margin-top: 28px; }
+</style>
+</head>
+<body>
+
+<header class="sticky">
+  <div class="sticky-inner">
+    <h1>声優オーディション課題台詞 録音ツール<span class="sub">1行ずつ録音 → 枠ごとに自動で合体（WAV）してダウンロード</span></h1>
+    <div style="display:inline-block; margin:0 0 8px; font-size:13px; font-weight:800; color:#06281a; background:var(--success); border-radius:8px; padding:3px 12px;">✅ 正式・チェック版 ― 公式ページの課題台詞と全19行を照合済み（2026-11-26）</div>
+    <div class="progress-row">
+      <span class="progress-text">完了枠 <span id="progressText">0 / 6</span></span>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="progressBarWrap"><i id="progressBar"></i></div>
+      <span class="progress-text" id="lineProgress">録音 0 / 19行</span>
+    </div>
+    <div class="deadline" id="deadline">締切：2026年11月27日(金) 23:59</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="stepView">
+    <div class="card" id="slotCard">
+      <div class="step-label" id="stepLabel">STEP 1 / 6</div>
+      <div><span class="slot-id" id="slotId">A-1</span></div>
+      <h2 class="role" id="roleName"></h2>
+      <div class="note hidden" id="dualNote">⚠️ <strong>兼ね役です。</strong>1行ずつ録音すれば、合体のときに<strong>役の切り替わりへ自動で約2秒の間</strong>が入ります。提出ファイルは枠ごとに1本です。</div>
+
+      <div class="section-title">背景情報</div>
+      <p class="bg-text" id="bgText"></p>
+
+      <div class="section-title">課題台詞（1行ずつ録音）</div>
+      <ol class="lines" id="linesList"></ol>
+
+      <div class="merge-box">
+        <button class="btn btn-success btn-block" id="mergeBtn" style="min-height:60px; font-size:18px;">⬇ この枠を合体してダウンロード（WAV）</button>
+        <p>全行の録音がそろうと押せます。行と行の間は約1秒、役の切り替わりは約2秒の無音を入れて1本にします。ファイル名は「枠番号_お名前.wav」です。</p>
+        <p class="rec-state" id="mergeStatus"></p>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-ghost" id="prevBtn">← 前へ</button>
+      <button class="btn btn-primary" id="nextBtn">次へ →</button>
+    </div>
+  </section>
+
+  <section id="completeView" class="hidden">
+    <div class="card complete-hero">
+      <div class="big">🎉</div>
+      <h2>全6枠そろいました！</h2>
+      <p>各枠を合体（WAV）してダウンロードし、その6ファイルを提出してください。<br>締切：2026年11月27日(金) 23:59 まで</p>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">枠ごとの合体・ダウンロード</div>
+      <ul class="file-list" id="fileList"></ul>
+      <div style="margin-top:14px;">
+        <button class="btn btn-success btn-block" id="dlAllBtn" style="min-height:56px;">⬇ 全枠を合体して順にダウンロード</button>
+      </div>
+      <p style="font-size:13.5px; color:var(--text-dim); margin:10px 0 0;">※ ブラウザの仕様上、複数ファイルは1つずつ保存確認が出る場合があります。ファイル名は「枠番号_お名前.wav」です。</p>
+      <p class="rec-state" id="dlAllStatus"></p>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">聴き直し・修正</div>
+      <p style="color:var(--text-muted); font-size:15px; margin:0 0 12px;">録り直したい枠があれば戻って録音し直せます。録音データはこのブラウザに保存されています。</p>
+      <button class="btn btn-ghost btn-block" id="backToStepsBtn">← 録音画面に戻る</button>
+    </div>
+
+    <div class="card danger-zone">
+      <div class="section-title" style="margin-top:0; color:var(--danger);">データの削除</div>
+      <p>すべての録音データと進捗をこのブラウザから削除します。提出が終わった後に使ってください。削除すると元に戻せません。</p>
+      <button class="btn btn-danger-outline btn-block" id="clearAllBtn">すべての録音データを削除する</button>
+    </div>
+  </section>
+
+  <footer>録音データはこのブラウザ（IndexedDB）に保存されます。ページを開き直しても消えません。<br>合体後の提出ファイルは WAV 形式です。</footer>
+</main>
+
+<script>
+'use strict';
+/* ================= データ定義 ================= */
+const SLOTS = [
+  { id: 'A-1', role: '天才科学者', dual: false,
+    bg: '選定者の一人で、若き天才科学者。世界科学賞を二度受賞し、自分で「天才」と名乗るほどの自信家。口が悪く皮肉屋ですが、根は誰よりも努力家。古物商とは学生時代の同級生で、試験ではいつも古物商が1位、自分は2位。その悔しさから今の地位を築いてきました。人類の全データを収める記録装置を発明し、答えを出せない古物商を選定委員から外すよう国王に進言します。お芝居のポイント：嫌味だけで終わらせず、古物商への対抗心と、どこかで認めている気持ちがにじむように。',
+    lines: [
+      { who: '天才科学者', cue: '久しぶりに再会した同級生の古物商に、得意げに', text: '「世界科学賞を二回ほど取った天才科学者だ。……嫉妬か。お前は何か賞を取ってるのか？」' },
+      { who: '天才科学者', cue: '選定会議で、答えを出せない古物商を外すよう国王に進言する', text: '「答えを出せない人間に、人類の未来を決める権利はありません」' },
+      { who: '天才科学者', cue: '最終選定会場で、古物商に詰め寄る', text: '「人類が何千年もかけて積み上げたものだぞ。それを全部、なかったことにするのか？」' }
+    ] },
+  { id: 'A-2', role: '国王（ナレーション兼任）', dual: false,
+    bg: '物語の舞台となる王国の国王。世界中の兵器を使っても隕石を止められず、記者会見で「人類を救うことは、できなかった」と告げます。それでも人類の生きた証を遺そうと計画を立ち上げ、選定者たちを率います。公の場では威厳ある王ですが、一人の人間としての温かさも持っています。冒頭、物語の舞台となる王国を紹介するナレーションも担当します。お芝居のポイント：重い決断を背負う王の威厳と、人としての弱さや優しさの両方を出してください。',
+    lines: [
+      { who: '国王（ナレーション）', cue: '物語の冒頭、舞台となる王国を紹介する', text: '「世界中の物が集まり、交易によって発展してきた国。ここでは、千年の歴史と、最先端の文明が共に息づいている。――しかし、300日後、世界は滅亡する」' },
+      { who: '国王', cue: '隕石についての記者会見', text: '「我々は、あらゆる手を尽くした。世界中の兵器を使い、隕石の破壊も試みた。しかし――人類を救うことは、できなかった。だが――人類が生きた証を、未来へ遺すことはできる」' },
+      { who: '国王', cue: '最後の決断を前に、静かに', text: '「……手放すことは、失うことじゃない」' }
+    ] },
+  { id: 'A-3', role: '古物商', dual: false,
+    bg: '古物の店の店主。王室鑑定士も務め、物の年代・作者・希少性・保存状態をひと目で見抜く目を持っています。合理的で少し理屈っぽく、妹には振り回されがちです。選定者の一人として「人類で一番価値のある物」を探して世界を巡りますが、人々が遺したいと差し出すのは、値段では測れない物ばかり。答えを出せずに悩み、やがて自分なりの答えにたどり着きます。お芝居のポイント：妹との軽口の自然な掛け合いと、終盤に自分の言葉で語る熱の、両方が求められる役です。',
+    lines: [
+      { who: '古物商', cue: '妹のオルゴールを修理しながら、呆れて', text: '「……ていうか、これ何回目だよ。……14回目だよ。修理記録だからな」' },
+      { who: '古物商', cue: '最終選定会場で、未来へ遺す黒い箱に何を入れるか、答えを語る', text: '「価値があったから、大切にしたんじゃない。大切にしてきた時間が、その物に価値を与えたんです」' },
+      { who: '古物商', cue: '世界の終わりの直前、妹にオルゴールの修理をせがまれて', text: '「あと5日で世界終わるんだぞ。……直してどうすんだよ」' }
+    ] },
+  { id: 'B-1', role: '商人 ／ 大富豪', dual: true,
+    bg: '商人：選定者の一人。人類史上最も高価な宝石を、未来へ遺すための頑丈な黒い箱に入れようとし、金塊と宝石を前に「入りきらんな」とつぶやく現金な人物。最後の時間は、仲間の料理を夢中で頬張ります。憎めない愛嬌のある役です。大富豪：古物商が旅で最初に訪ねる人物。名だたる美術品を持ちながら、遺したいのは、新婚の頃に妻が割り、その夜二人で金継ぎして何十年も使ってきた量産品の器。値段で価値を測る古物商に「君にとってはな」と静かに返す、穏やかな老紳士です。',
+    lines: [
+      { who: '商人', cue: '集めた金塊と宝石を前に、腕を組んで', text: '「……入りきらんな」' },
+      { who: '商人', cue: '選定会議で、自信満々に', text: '「私は人類史上、最も高価な宝石を持ってきました。この大きさの中で、最も価値がある」' },
+      { who: '大富豪', cue: '金継ぎの器について、古物商に語る', text: '「妻が割ったんだ。結婚したばかりの頃、大喧嘩してな。その夜、二人で直した。それから何十年も、二人で使った」' },
+      { who: '大富豪', cue: '値段で価値を測る古物商に、静かに', text: '「君にとってはな」' }
+    ] },
+  { id: 'B-2', role: '医師 ／ 名工', dual: true,
+    bg: '医師：選定者の一人。病気の診断と治療ができる万能医療デバイスを発表します。誠実で理知的な人物です。名工：世界的な職人。若い頃に初めて売れた不格好な置物を、買い手が亡くなった際に遺品として譲り受け、今も一番大切にしています。「あの日がなかったら、今の私はいない」。寡黙で職人気質、懐かしさを込めて語ります。',
+    lines: [
+      { who: '医師', cue: '最初の選定会議で、提案する', text: '「人類の知識を、すべてデータにして遺すのはどうでしょうか？」' },
+      { who: '医師', cue: '選定会議での発表', text: '「私は、万能医療デバイスを。病気の診断と治療ができます」' },
+      { who: '名工', cue: '若い頃に作った、不格好な置物を見つめながら', text: '「初めて売れた作品なんだ。誰にも相手にされなかった頃、初めて『欲しい』と言ってくれた人がいた。あの日がなかったら、今の私はいない」' }
+    ] },
+  { id: 'C-1', role: '料理人 ／ アナウンサー', dual: true,
+    bg: '料理人：選定者の一人。仲間と「10万年後まで保存できる究極の料理」を作りあげました。最後は仲間と笑いながら最後の食卓を囲みます。アナウンサー：隕石の接近、そして分裂・急加速を伝える緊急放送のアナウンサー。冷静に、それでいて事態の重さが伝わる読みをお願いします。',
+    lines: [
+      { who: '料理人', cue: '選定会議での発表', text: '「私たち料理人は、10万年後まで保存ができる究極の料理を生み出しました」' },
+      { who: 'アナウンサー', cue: '緊急放送', text: '「ただいま、全世界に緊急速報が発令されました。本日、地球へ接近する巨大隕石が確認されました。衝突予測時刻は――今から、300日後です」' },
+      { who: 'アナウンサー', cue: '続報', text: '「巨大隕石が観測中に分裂しました。その最大破片が、地球への衝突コースに入りました」' }
+    ] }
+];
+const DEADLINE = new Date('2026-11-27T23:59:00+09:00');
+const DB_NAME = 'audition-recorder-lines-db-v2';
+const STORE = 'recordings';
+const LS_PROGRESS = 'audition-lines-progress-v2';
+const TOTAL_LINES = SLOTS.reduce((n, s) => n + s.lines.length, 0);
+
+/* ================= 状態 ================= */
+let current = 0;
+let recordings = {};   // { lineKey: { blob, mimeType, durationSec, size } }
+let objectUrls = {};   // { lineKey: url }
+let active = null;     // 録音中: { key, recorder, stream, chunks, startTime, timerId }
+let micStream = null;  // マイクはセッション中1回だけ取得して使い回す（許可ダイアログの連発防止）
+async function ensureMicStream() {
+  if (micStream && micStream.getAudioTracks().some(t => t.readyState === 'live')) return micStream;
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  return micStream;
+}
+window.addEventListener('beforeunload', () => { if (micStream) micStream.getTracks().forEach(t => t.stop()); });
+
+const $ = id => document.getElementById(id);
+const progressText = $('progressText'), progressBar = $('progressBar'),
+      progressBarWrap = $('progressBarWrap'), lineProgress = $('lineProgress'),
+      deadlineEl = $('deadline'),
+      stepView = $('stepView'), completeView = $('completeView'),
+      stepLabel = $('stepLabel'), slotIdEl = $('slotId'), roleNameEl = $('roleName'),
+      dualNote = $('dualNote'), bgText = $('bgText'), linesList = $('linesList'),
+      mergeBtn = $('mergeBtn'), mergeStatus = $('mergeStatus'),
+      prevBtn = $('prevBtn'), nextBtn = $('nextBtn'),
+      fileList = $('fileList'), dlAllBtn = $('dlAllBtn'), dlAllStatus = $('dlAllStatus'),
+      backToStepsBtn = $('backToStepsBtn'), clearAllBtn = $('clearAllBtn');
+
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const lineKey = (slotId, i) => slotId + '-' + i;
+function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); return String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0'); }
+function fmtSize(b) { if (b < 1024) return b + ' B'; if (b < 1048576) return (b/1024).toFixed(1) + ' KB'; return (b/1048576).toFixed(2) + ' MB'; }
+function pickMimeType() {
+  const cands = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg',''];
+  for (const c of cands) { try { if (!c || MediaRecorder.isTypeSupported(c)) return c || undefined; } catch (e) {} }
+  return undefined;
+}
+
+/* ================= IndexedDB ================= */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore(STORE); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbPut(key, record) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(record, key);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function dbGetAll() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const store = tx.objectStore(STORE);
+    const req = store.getAll(); const reqKeys = store.getAllKeys();
+    req.onsuccess = () => { const out = {}; req.result.forEach((v, i) => { out[reqKeys.result[i]] = v; }); db.close(); resolve(out); };
+    req.onerror = () => { db.close(); reject(req.error); };
+  });
+}
+async function dbDelete(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(key);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function dbClear() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+function saveProgress() { try { localStorage.setItem(LS_PROGRESS, JSON.stringify({ current })); } catch (e) {} }
+function loadProgress() {
+  try { const p = JSON.parse(localStorage.getItem(LS_PROGRESS) || 'null');
+    if (p && typeof p.current === 'number' && p.current >= 0 && p.current < SLOTS.length) current = p.current; } catch (e) {}
+}
+
+/* ================= 進捗 ================= */
+function slotDone(slot) { return slot.lines.every((_, i) => recordings[lineKey(slot.id, i)]); }
+function doneSlots() { return SLOTS.filter(slotDone).length; }
+function doneLines() { return Object.keys(recordings).length; }
+function renderProgress() {
+  const ds = doneSlots();
+  progressText.innerHTML = '<span class="done">' + ds + '</span> / 6';
+  progressBar.style.width = Math.round(ds / SLOTS.length * 100) + '%';
+  progressBarWrap.setAttribute('aria-valuenow', String(ds));
+  lineProgress.textContent = '録音 ' + doneLines() + ' / ' + TOTAL_LINES + '行';
+  if (new Date() > DEADLINE) { deadlineEl.textContent = '締切：2026年11月27日(金) 23:59（締切を過ぎています）'; deadlineEl.classList.add('over'); }
+}
+
+/* ================= 枠の描画 ================= */
+function renderSlot() {
+  const slot = SLOTS[current];
+  stepLabel.textContent = 'STEP ' + (current + 1) + ' / 6';
+  slotIdEl.textContent = slot.id;
+  slotIdEl.classList.toggle('complete', slotDone(slot));
+  roleNameEl.innerHTML = esc(slot.role) + (slot.dual ? '<span class="dual-tag">兼ね役</span>' : '');
+  dualNote.classList.toggle('hidden', !slot.dual);
+  bgText.textContent = slot.bg;
+  linesList.innerHTML = slot.lines.map((l, i) => {
+    const key = lineKey(slot.id, i);
+    const rec = recordings[key];
+    return '<li class="line-card' + (rec ? ' recorded' : '') + '" data-key="' + key + '">' +
+      '<span class="cue"><span class="who">' + esc(l.who) + '</span>' + (l.cue ? '：' + esc(l.cue) : '') + '</span>' +
+      '<span class="line">' + esc(l.text) + '</span>' +
+      '<div class="rec-row">' +
+        '<button class="btn btn-record" data-rec="' + key + '">● 録音</button>' +
+        '<span class="rec-time" data-time="' + key + '">00:00</span>' +
+        '<span class="rec-state" data-state="' + key + '">' + (rec ? '● 録音済み（' + fmtTime(rec.durationSec) + '）' : '') + '</span>' +
+        (rec ? '<button class="btn btn-danger-outline" data-retake="' + key + '">↺ 録り直す</button>' : '') +
+      '</div>' +
+      (rec ? '<audio controls preload="metadata" data-player="' + key + '"></audio>' : '') +
+    '</li>';
+  }).join('');
+  // プレイヤーへURLをセット
+  slot.lines.forEach((_, i) => {
+    const key = lineKey(slot.id, i);
+    const rec = recordings[key];
+    if (rec) {
+      const player = linesList.querySelector('[data-player="' + key + '"]');
+      if (player) { if (objectUrls[key]) URL.revokeObjectURL(objectUrls[key]); objectUrls[key] = URL.createObjectURL(rec.blob); player.src = objectUrls[key]; }
+    }
+  });
+  // イベント配線
+  linesList.querySelectorAll('[data-rec]').forEach(btn => { btn.onclick = () => toggleRecord(btn.getAttribute('data-rec')); });
+  linesList.querySelectorAll('[data-retake]').forEach(btn => { btn.onclick = () => retake(btn.getAttribute('data-retake')); });
+  mergeBtn.disabled = !slotDone(slot);
+  mergeStatus.textContent = '';
+  prevBtn.disabled = current === 0;
+  nextBtn.textContent = current === SLOTS.length - 1 ? (doneSlots() === SLOTS.length ? '完了画面へ →' : '完了画面へ（未録音あり） →') : '次へ →';
+  saveProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function showStep() { completeView.classList.add('hidden'); stepView.classList.remove('hidden'); renderProgress(); renderSlot(); }
+function showComplete() { stepView.classList.add('hidden'); completeView.classList.remove('hidden'); renderProgress(); renderComplete(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function renderComplete() {
+  fileList.innerHTML = SLOTS.map(slot => {
+    const done = slotDone(slot);
+    const n = slot.lines.filter((_, i) => recordings[lineKey(slot.id, i)]).length;
+    return '<li><div class="meta"><div class="fname">' + esc(slot.id + '_' + (document.getElementById('userName').value.trim() || 'お名前') + '.wav') + '</div>' +
+      '<div class="fsub">' + esc(slot.id + ' ' + slot.role) + ' ／ 録音 ' + n + ' / ' + slot.lines.length + '行</div></div>' +
+      (done ? '<span class="badge-done">● そろった</span>' : '<span class="badge-missing">○ 未録音あり</span>') +
+      '<button class="btn btn-primary" data-merge="' + esc(slot.id) + '"' + (done ? '' : ' disabled') + '>⬇ 合体してダウンロード</button>' +
+      '<button class="btn btn-ghost" data-goto="' + esc(slot.id) + '">録音画面へ</button></li>';
+  }).join('');
+  fileList.querySelectorAll('[data-merge]').forEach(btn => { btn.onclick = () => mergeAndDownload(btn.getAttribute('data-merge'), dlAllStatus); });
+  fileList.querySelectorAll('[data-goto]').forEach(btn => { btn.onclick = () => { const idx = SLOTS.findIndex(s => s.id === btn.getAttribute('data-goto')); if (idx >= 0) { current = idx; showStep(); } }; });
+  dlAllBtn.disabled = doneSlots() === 0;
+  dlAllStatus.textContent = '';
+}
+
+/* ================= 録音（1行ずつ） ================= */
+function setLineState(key, msg, kind) {
+  const el = linesList.querySelector('[data-state="' + key + '"]');
+  if (el) { el.textContent = msg || ''; el.className = 'rec-state' + (kind ? ' ' + kind : ''); }
+}
+async function toggleRecord(key) {
+  if (active) { if (active.key === key) stopActiveRecording(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setLineState(key, 'このブラウザはマイク録音に対応していません。Chrome / Safari をお使いください。', 'err'); return; }
+  if (typeof MediaRecorder === 'undefined') { setLineState(key, 'このブラウザは MediaRecorder に対応していません。', 'err'); return; }
+  let stream;
+  try { stream = await ensureMicStream(); }
+  catch (e) { setLineState(key, 'マイクが使えませんでした。ブラウザのマイク許可を確認してください。', 'err'); return; }
+  const mimeType = pickMimeType();
+  let recorder;
+  try { recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream); }
+  catch (e) { setLineState(key, '録音を開始できませんでした：' + e.message, 'err'); return; }
+  const chunks = [];
+  recorder.ondataavailable = ev => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+  recorder.onstop = async () => {
+    const a = active; active = null;
+    if (a.timerId) clearInterval(a.timerId);
+    const durationSec = (Date.now() - a.startTime) / 1000;
+    const type = recorder.mimeType || mimeType || 'audio/webm';
+    const blob = new Blob(chunks, { type });
+    const rec = { blob, mimeType: type, durationSec, size: blob.size };
+    recordings[key] = rec;
+    try { await dbPut(key, rec); } catch (e) { console.warn('保存に失敗', e); }
+    renderProgress();
+    renderSlot();
+    setLineState(key, '● 保存しました。聴き直してOKなら次の行へ。', 'ok');
+  };
+  active = { key, recorder, stream, chunks, startTime: Date.now(), timerId: null };
+  recorder.start(250);
+  const btn = linesList.querySelector('[data-rec="' + key + '"]');
+  if (btn) { btn.textContent = '■ 停止'; btn.className = 'btn btn-stop'; }
+  const timeEl = linesList.querySelector('[data-time="' + key + '"]');
+  if (timeEl) { timeEl.classList.add('recording'); timeEl.textContent = '00:00'; }
+  active.timerId = setInterval(() => { if (timeEl) timeEl.textContent = fmtTime((Date.now() - active.startTime) / 1000); }, 250);
+  setLineState(key, '● 録音中… 話し終えたら「停止」を押してください。');
+  linesList.querySelectorAll('[data-rec]').forEach(b => { if (b.getAttribute('data-rec') !== key) b.disabled = true; });
+}
+function stopActiveRecording() { if (active && active.recorder.state !== 'inactive') active.recorder.stop(); }
+async function retake(key) {
+  if (active) return;
+  if (!confirm('この行の録音を破棄して録り直しますか？')) return;
+  delete recordings[key];
+  try { await dbDelete(key); } catch (e) {}
+  renderProgress();
+  renderSlot();
+}
+
+/* ================= 合体（Web Audio → WAV） ================= */
+function bufferToWav(buffer) {
+  const numCh = 1, rate = buffer.sampleRate, len = buffer.length;
+  const data = buffer.getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + len * 2));
+  const wstr = (off, s) => { for (let i = 0; i < s.length; i++) out.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); out.setUint32(4, 36 + len * 2, true); wstr(8, 'WAVE'); wstr(12, 'fmt ');
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, numCh, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  wstr(36, 'data'); out.setUint32(40, len * 2, true);
+  let off = 44;
+  for (let i = 0; i < len; i++, off += 2) {
+    let s = Math.max(-1, Math.min(1, data[i]));
+    out.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Blob([out.buffer], { type: 'audio/wav' });
+}
+async function mergeSlotToWav(slot) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw new Error('このブラウザは音声の合体（Web Audio）に対応していません。');
+  const ctx = new AC({ sampleRate: 44100 });
+  const rate = ctx.sampleRate;
+  const GAP_SAME = 1.0, GAP_ROLE = 2.0;
+  const buffers = [];
+  for (let i = 0; i < slot.lines.length; i++) {
+    const rec = recordings[lineKey(slot.id, i)];
+    if (!rec) { await ctx.close(); throw new Error(slot.id + ' の ' + (i + 1) + '行目が未録音です。'); }
+    const ab = await rec.blob.arrayBuffer();
+    buffers.push(await ctx.decodeAudioData(ab));
+  }
+  let totalSec = 0;
+  buffers.forEach((b, i) => { totalSec += b.duration; if (i < buffers.length - 1) totalSec += (slot.lines[i + 1].who !== slot.lines[i].who) ? GAP_ROLE : GAP_SAME; });
+  const outBuf = ctx.createBuffer(1, Math.ceil(totalSec * rate), rate);
+  const ch = outBuf.getChannelData(0);
+  let offset = 0;
+  buffers.forEach((b, i) => {
+    const n = b.length;
+    for (let c = 0; c < b.numberOfChannels; c++) {
+      const d = b.getChannelData(c);
+      for (let j = 0; j < n; j++) ch[offset + j] += d[j] / b.numberOfChannels;
+    }
+    offset += n;
+    if (i < buffers.length - 1) offset += Math.round(((slot.lines[i + 1].who !== slot.lines[i].who) ? GAP_ROLE : GAP_SAME) * rate);
+  });
+  await ctx.close();
+  return bufferToWav(outBuf);
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+async function mergeAndDownload(slotId, statusEl) {
+  const slot = SLOTS.find(s => s.id === slotId);
+  if (!slot || !slotDone(slot)) return;
+  if (statusEl) { statusEl.textContent = slotId + ' を合体しています…'; statusEl.className = 'rec-state'; }
+  try {
+    const wav = await mergeSlotToWav(slot);
+    downloadBlob(wav, slot.id + '_' + (document.getElementById('userName').value.trim() || 'お名前') + '.wav');
+    if (statusEl) { statusEl.textContent = '● ' + slot.id + '_' + (document.getElementById('userName').value.trim() || 'お名前') + '.wav をダウンロードしました（' + fmtSize(wav.size) + '）。'; statusEl.className = 'rec-state ok'; }
+  } catch (e) {
+    if (statusEl) { statusEl.textContent = '合体に失敗しました：' + e.message; statusEl.className = 'rec-state err'; }
+  }
+}
+mergeBtn.addEventListener('click', () => mergeAndDownload(SLOTS[current].id, mergeStatus));
+dlAllBtn.addEventListener('click', async () => {
+  for (const slot of SLOTS) {
+    if (!slotDone(slot)) continue;
+    await mergeAndDownload(slot.id, dlAllStatus);
+    await new Promise(r => setTimeout(r, 700));
+  }
+});
+
+/* ================= ナビ ================= */
+prevBtn.addEventListener('click', () => { if (active) { alert('録音中です。先に停止してください。'); return; } if (current > 0) { current--; renderSlot(); } });
+nextBtn.addEventListener('click', () => {
+  if (active) { alert('録音中です。先に停止してください。'); return; }
+  if (current < SLOTS.length - 1) { current++; renderSlot(); } else { showComplete(); }
+});
+backToStepsBtn.addEventListener('click', () => showStep());
+clearAllBtn.addEventListener('click', async () => {
+  if (!confirm('本当にすべての録音データと進捗を削除しますか？元に戻せません。')) return;
+  recordings = {};
+  try { await dbClear(); } catch (e) {}
+  try { localStorage.removeItem(LS_PROGRESS); } catch (e) {}
+  current = 0;
+  showStep();
+});
+
+/* ================= 初期化 ================= */
+(async function init() {
+  loadProgress();
+  try { recordings = (await dbGetAll()) || {}; } catch (e) { console.warn('IndexedDB が使えません', e); }
+  renderProgress();
+  if (doneSlots() === SLOTS.length) showComplete(); else showStep();
+})();
+</script>
+</body>
+</html>
